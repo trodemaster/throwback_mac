@@ -1,0 +1,57 @@
+# jrouter Configuration
+# This is the configuration file for the jrouter AppleTalk router service
+# For detailed information, see: https://gitea.drjosh.dev/josh/jrouter
+
+# Public IP address of this router (used for AURP peering)
+# Change this to your actual public IP address or FQDN
+local_ip: 192.168.1.100
+
+# Monitoring interface configuration
+# The jrouter exposes a monitoring interface on this address:port
+monitoring_addr: ":9459"
+
+# EtherTalk configuration
+# Configure one or more EtherTalk interfaces for your network
+ethertalk:
+  - device: en0                    # Network interface (e.g., en0, eth0)
+    zone_name: "Throwback Mac"     # AppleTalk zone name (max 32 chars)
+    net_start: 1                   # Network range start
+    net_end: 1                     # Network range end
+    # For a single network, set net_start and net_end to the same value
+
+# Open peering configuration
+# Set to true to allow open peering with other routers
+open_peering: true
+
+# Peer list URL
+# URL pointing to a list of peers for AURP (AppleTalk Update Routing Protocol)
+# Comment out if not using peer list
+# peerlist_url: "http://example.com/peers.txt"
+
+# Additional AppleTalk configuration options
+# Uncomment and modify as needed for your setup
+
+# AURP (AppleTalk Update Routing Protocol) configuration
+# aurp:
+#   - peer_address: "192.168.1.200:387"
+#     preferred: true
+
+# Zone names to advertise
+# zones:
+#   - "Throwback Mac"
+#   - "Other Zone"
+
+# Network range configuration for more complex setups
+# networks:
+#   - net_start: 1
+#     net_end: 100
+#     zone: "Throwback Mac"
+#   - net_start: 200
+#     net_end: 200
+#     zone: "Backup Zone"
+
+# Logging configuration
+# log_level: "info"  # Options: debug, info, warn, error
+
+# For detailed setup instructions, see:
+# https://globaltalk.network/Setting_up_jrouter_on_a_Raspberry_Pi

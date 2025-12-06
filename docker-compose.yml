@@ -1,0 +1,105 @@
+version: '3.8'
+
+services:
+  # Netatalk AFP server with MySQL CNID backend
+  netatalk:
+    image: netatalk:latest
+    container_name: netatalk_afp
+    restart: unless-stopped
+    network_mode: host
+    cap_add:
+      - NET_ADMIN
+    volumes:
+      - ./volumes/netatalk/share:/mnt/afpshare
+      - ./volumes/netatalk/backup:/mnt/afpbackup
+      - /var/run/dbus:/var/run/dbus
+    environment:
+      - AFP_USER=${AFP_USER}
+      - AFP_PASS=${AFP_PASS}
+      - AFP_USER2=${AFP_USER2:-}
+      - AFP_PASS2=${AFP_PASS2:-}
+      - AFP_GROUP=${AFP_GROUP}
+      - AFP_CNID_BACKEND=mysql
+      - AFP_CNID_SQL_HOST=${AFP_CNID_SQL_HOST:-cnid_db}
+      - AFP_CNID_SQL_USER=${AFP_CNID_SQL_USER:-afpuser}
+      - AFP_CNID_SQL_PASS=${AFP_CNID_SQL_PASS}
+      - AFP_CNID_SQL_DB=${AFP_CNID_SQL_DB:-afp_db}
+      - SERVER_NAME=${SERVER_NAME:-Throwback Mac}
+      - SHARE_NAME=${SHARE_NAME:-Public}
+      - SHARE_NAME2=${SHARE_NAME2:-Time Machine}
+      - AFP_LOGLEVEL=${AFP_LOGLEVEL:-info}
+      - ATALKD_INTERFACE=${ATALKD_INTERFACE:-en0}
+      - DISABLE_TIMEMACHINE=${DISABLE_TIMEMACHINE:-0}
+      - TZ=${TZ:-UTC}
+    depends_on:
+      cnid_db:
+        condition: service_healthy
+
+  # MariaDB database for CNID backend
+  cnid_db:
+    image: mariadb:latest
+    container_name: cnid_mariadb
+    restart: unless-stopped
+    networks:
+      - afp_network
+    volumes:
+      - cnid_db_data:/var/lib/mysql
+    environment:
+      - MARIADB_ROOT_PASSWORD=${MARIADB_ROOT_PASSWORD}
+      - MARIADB_DATABASE=${AFP_CNID_SQL_DB:-afp_db}
+      - MARIADB_USER=${AFP_CNID_SQL_USER:-afpuser}
+      - MARIADB_PASSWORD=${AFP_CNID_SQL_PASS}
+    healthcheck:
+      test: ["CMD", "mariadb-admin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Adminer for database management (optional web interface)
+  adminer:
+    image: adminer:latest
+    container_name: afp_adminer
+    restart: unless-stopped
+    networks:
+      - afp_network
+    ports:
+      - "8081:8080"
+    depends_on:
+      - cnid_db
+
+  # jrouter AppleTalk router
+  jrouter:
+    image: gitea.drjosh.dev/josh/jrouter:latest
+    container_name: jrouter_appletalk
+    restart: unless-stopped
+    network_mode: host
+    cap_add:
+      - NET_RAW
+    volumes:
+      - ./jrouter/jrouter.yaml:/etc/jrouter/jrouter.yaml:ro
+    environment:
+      - JROUTER_INTERFACE=${JROUTER_INTERFACE:-en0}
+    depends_on:
+      - netatalk
+
+  # macproxy_classic HTTP proxy for vintage browsers
+  macproxy:
+    image: rdmark/macproxy:latest
+    container_name: macproxy_vintage
+    restart: unless-stopped
+    networks:
+      - afp_network
+    ports:
+      - "${MACPROXY_PORT:-5001}:5001"
+    volumes:
+      - ./macproxy/config.py:/app/config.py:ro
+    environment:
+      - FLASK_ENV=production
+
+networks:
+  afp_network:
+    driver: bridge
+
+volumes:
+  cnid_db_data:
+    name: cnid_db_data

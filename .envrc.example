@@ -1,0 +1,125 @@
+# throwback_mac direnv configuration example
+# Copy this file to .envrc and customize for your setup
+# Then run: direnv allow
+
+# ============================================================================
+# Netatalk AFP Server Configuration
+# ============================================================================
+
+# Primary AFP user credentials
+export AFP_USER="macuser"
+export AFP_PASS="changeme123"
+
+# Secondary AFP user (optional - leave empty to disable)
+export AFP_USER2="guest"
+export AFP_PASS2="guest123"
+
+# AFP user group name
+export AFP_GROUP="macgroup"
+
+# AFP server name (appears in Chooser)
+export SERVER_NAME="Throwback Mac"
+
+# AFP share names
+export SHARE_NAME="Public"
+export SHARE_NAME2="Time Machine"
+
+# AFP logging level (debug, info, warn, error)
+export AFP_LOGLEVEL="info"
+
+# Disable Time Machine backup volume (0=enabled, 1=disabled)
+export DISABLE_TIMEMACHINE="0"
+
+# Network interface for AppleTalk (e.g., en0, en1, eth0)
+# Run 'ifconfig' to see available interfaces
+export ATALKD_INTERFACE="en0"
+
+# ============================================================================
+# Database Configuration
+# ============================================================================
+
+# MariaDB root password (must match AFP_CNID_SQL_PASS)
+export MARIADB_ROOT_PASSWORD="dbpassword123"
+
+# AFP database user credentials
+export AFP_CNID_SQL_USER="afpuser"
+export AFP_CNID_SQL_PASS="dbpassword123"
+
+# AFP database name
+export AFP_CNID_SQL_DB="afp_db"
+
+# Database host (use cnid_db for Docker Compose networking)
+export AFP_CNID_SQL_HOST="cnid_db"
+
+# ============================================================================
+# jrouter AppleTalk Router Configuration
+# ============================================================================
+
+# Network interface for jrouter (must match a real interface)
+# Common values: en0 (ethernet), en1 (wifi), etc.
+export JROUTER_INTERFACE="en0"
+
+# ============================================================================
+# macproxy_classic HTTP Proxy Configuration
+# ============================================================================
+
+# HTTP proxy port (must match docker-compose.yml port mapping)
+export MACPROXY_PORT="5001"
+
+# ============================================================================
+# System Configuration
+# ============================================================================
+
+# Timezone (common values: UTC, America/New_York, Europe/London, etc.)
+export TZ="UTC"
+
+# ============================================================================
+# IMPORTANT SECURITY NOTES
+# ============================================================================
+#
+# 1. NEVER commit this file to version control
+#    - .gitignore already excludes .envrc
+#    - Verify with: git status
+#
+# 2. CHANGE ALL PASSWORDS before production use:
+#    - AFP_PASS / AFP_PASS2 (at least 8 characters)
+#    - MARIADB_ROOT_PASSWORD (must match AFP_CNID_SQL_PASS)
+#    - AFP_CNID_SQL_PASS (must match MARIADB_ROOT_PASSWORD)
+#
+# 3. VERIFY NETWORK INTERFACE:
+#    - Run: ifconfig
+#    - Make sure ATALKD_INTERFACE and JROUTER_INTERFACE exist
+#    - Use consistent interface names (e.g., en0, not just any interface)
+#
+# 4. DATABASE PASSWORD MATCHING:
+#    - MARIADB_ROOT_PASSWORD must equal AFP_CNID_SQL_PASS
+#    - If they don't match, database connectivity will fail
+#
+# 5. BACKUP IMPORTANT DATA:
+#    - Keep backups of volumes/netatalk/share/ directory
+#    - Use: docker volume inspect cnid_db_data
+#
+# ============================================================================
+# Setup Instructions
+# ============================================================================
+#
+# 1. Copy this file to .envrc:
+#    cp .envrc.example .envrc
+#
+# 2. Edit .envrc with your customizations:
+#    vim .envrc
+#
+# 3. Allow direnv to use the file:
+#    direnv allow
+#
+# 4. Verify environment variables are loaded:
+#    direnv status
+#    env | grep AFP
+#
+# 5. Create data directories:
+#    mkdir -p volumes/netatalk/{share,backup}
+#
+# 6. Start services:
+#    docker-compose up -d
+#
+# ============================================================================
