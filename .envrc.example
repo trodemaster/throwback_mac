@@ -81,8 +81,16 @@ export TZ="UTC"
 #    - .gitignore already excludes .envrc
 #    - Verify with: git status
 #
-# 2. CHANGE ALL PASSWORDS before production use:
-#    - AFP_PASS / AFP_PASS2 (at least 8 characters)
+# 2. DEFAULT VALUES AND SECURITY
+#    - docker-compose.yml now includes default values for all variables
+#    - Services will start with defaults if variables are not set
+#    - Default passwords are: 'changeme123'
+#    - Default group name is: 'macgroup'
+#    - Default username is: 'macuser'
+#    - These defaults are suitable ONLY for testing/development
+#
+# 3. CHANGE ALL PASSWORDS before production use:
+#    - AFP_PASS / AFP_PASS2 (override defaults with secure passwords)
 #    - MARIADB_ROOT_PASSWORD (must match AFP_CNID_SQL_PASS)
 #    - AFP_CNID_SQL_PASS (must match MARIADB_ROOT_PASSWORD)
 #
