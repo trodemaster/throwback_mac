@@ -1,9 +1,7 @@
-version: '3.8'
-
 services:
   # Netatalk AFP server with MySQL CNID backend
   netatalk:
-    image: netatalk:latest
+    image: netatalk/netatalk:latest
     container_name: netatalk_afp
     restart: unless-stopped
     network_mode: host
