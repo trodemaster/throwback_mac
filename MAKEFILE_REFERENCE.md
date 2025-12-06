@@ -51,21 +51,25 @@ make rebuild
 
 | Command | Starts | Dependencies |
 |---------|--------|--------------|
-| `make netatalk` | Netatalk + cnid-db | MariaDB |
-| `make jrouter` | jrouter + Netatalk | Netatalk, cnid-db |
+| `make netatalk` | Netatalk + cnid-db | **Required**: MariaDB included |
+| `make jrouter` | jrouter + netatalk + cnid-db | **Required**: All netatalk deps included |
 | `make macproxy` | macproxy + cnid-db | MariaDB |
 | `make cnid-db` | MariaDB only | None |
 | `make adminer` | Adminer + cnid-db | MariaDB |
+
+**Important**: `make netatalk` automatically starts the database (cnid-db) since netatalk cannot function without it. They are always managed together.
 
 ### Individual Service Cleanup
 
 | Command | Removes |
 |---------|---------|
-| `make netatalk-clean` | Netatalk container only |
+| `make netatalk-clean` | **Netatalk + cnid-db together** (database included) |
 | `make jrouter-clean` | jrouter container only |
 | `make macproxy-clean` | macproxy container only |
-| `make cnid-db-clean` | MariaDB container only |
+| `make cnid-db-clean` | MariaDB container only (independent cleanup) |
 | `make adminer-clean` | Adminer container only |
+
+**Note**: `make netatalk-clean` removes both netatalk and cnid-db since they're a managed unit.
 
 ### Individual Service Logs
 
@@ -110,12 +114,37 @@ make clean
 make
 ```
 
-### Restart Individual Service
+### Deploy Just Netatalk (with DB)
 
 ```bash
-# Restart just netatalk (keeps others running)
-make netatalk-clean
+# Netatalk + cnid-db are started together as one unit
 make netatalk
+
+# Both services are now running
+make ps
+```
+
+### Deploy Full AppleTalk Stack
+
+```bash
+# This starts: cnid-db → netatalk → jrouter (all dependencies)
+make jrouter
+
+# All three services are now running
+make ps
+```
+
+### Restart Netatalk
+
+```bash
+# This removes BOTH netatalk and cnid-db
+make netatalk-clean
+
+# This restarts them together
+make netatalk
+
+# They're both running again
+make ps
 ```
 
 ### Monitor Service
@@ -138,20 +167,14 @@ make ps
 make status
 ```
 
-### Iterative Development
+### Independent Database Cleanup
 
 ```bash
-# Start core services
-make cnid-db
+# If you need to remove ONLY the database (keeping other services)
+# Use the independent cleanup command
+make cnid-db-clean
 
-# Test netatalk separately
-make netatalk
-
-# Monitor logs
-make netatalk-logs
-
-# When ready to cleanup
-make netatalk-clean
+# This does NOT affect netatalk - use make netatalk-clean to remove both together
 ```
 
 ## Behind the Scenes

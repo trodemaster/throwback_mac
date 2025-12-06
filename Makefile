@@ -33,17 +33,17 @@ help:
 	@echo "  make logs         - Show logs from all services (follow mode)"
 	@echo ""
 	@echo "$(GREEN)Service-Specific Targets:$(NC)"
-	@echo "  make netatalk     - Build and start netatalk + dependencies"
+	@echo "  make netatalk     - Build and start netatalk + cnid-db (database required)"
 	@echo "  make jrouter      - Build and start jrouter + dependencies"
 	@echo "  make macproxy     - Build and start macproxy + dependencies"
-	@echo "  make cnid-db      - Build and start cnid-db (MariaDB)"
+	@echo "  make cnid-db      - Build and start cnid-db (MariaDB) only"
 	@echo "  make adminer      - Build and start adminer + dependencies"
 	@echo ""
 	@echo "$(GREEN)Service Cleanup Targets:$(NC)"
-	@echo "  make netatalk-clean  - Stop and remove netatalk container"
+	@echo "  make netatalk-clean  - Stop and remove netatalk + cnid-db"
 	@echo "  make jrouter-clean   - Stop and remove jrouter container"
 	@echo "  make macproxy-clean  - Stop and remove macproxy container"
-	@echo "  make cnid-db-clean   - Stop and remove cnid-db container"
+	@echo "  make cnid-db-clean   - Stop and remove cnid-db container only"
 	@echo "  make adminer-clean   - Stop and remove adminer container"
 	@echo ""
 	@echo "$(GREEN)Service Logs:$(NC)"
@@ -130,10 +130,10 @@ netatalk: validate
 	@make ps
 
 netatalk-clean:
-	@echo "$(RED)Stopping netatalk...$(NC)"
-	@docker-compose stop netatalk 2>/dev/null || true
-	@docker-compose rm -f netatalk 2>/dev/null || true
-	@echo "$(GREEN)✓ Netatalk removed$(NC)"
+	@echo "$(RED)Stopping netatalk and cnid-db...$(NC)"
+	@docker-compose stop netatalk cnid_db 2>/dev/null || true
+	@docker-compose rm -f netatalk cnid_db 2>/dev/null || true
+	@echo "$(GREEN)✓ Netatalk and cnid-db removed$(NC)"
 
 netatalk-logs:
 	@docker-compose logs -f netatalk
@@ -144,11 +144,14 @@ netatalk-logs:
 
 jrouter: validate
 	@echo "$(BLUE)Building and starting jrouter (+ dependencies)...$(NC)"
+	@docker-compose up -d cnid_db
+	@echo "$(YELLOW)Waiting for database to be ready...$(NC)"
+	@sleep 5
 	@docker-compose up -d netatalk
 	@echo "$(YELLOW)Waiting for netatalk to be ready...$(NC)"
 	@sleep 3
 	@docker-compose up -d jrouter
-	@echo "$(GREEN)✓ jrouter started$(NC)"
+	@echo "$(GREEN)✓ jrouter started (with netatalk + cnid-db)$(NC)"
 	@echo ""
 	@make ps
 
