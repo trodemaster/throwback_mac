@@ -1,5 +1,90 @@
 # Docker Architecture & Network Patterns
 
+## Docker Compose Version Requirements
+
+### ⚠️ CRITICAL: Docker Compose v2 Only
+
+**This project ALWAYS uses Docker Compose v2** (modern, built-in tool). Never use the deprecated `docker-compose` command.
+
+#### Why v2 Only?
+
+- **Modern tool**: Integrated into Docker CLI as `docker compose`
+- **Actively maintained**: Receives security updates and features
+- **Better performance**: Improved startup and lifecycle management
+- **Consistent behavior**: Reliable cross-platform support
+
+#### Correct Usage (v2)
+
+```bash
+# ✅ CORRECT - Use this
+docker compose up -d
+docker compose down
+docker compose logs -f
+docker compose ps
+```
+
+#### NEVER Use (Deprecated)
+
+```bash
+# ❌ WRONG - Never use this
+docker-compose up -d          # Outdated Python tool
+docker-compose down           # No longer supported
+docker-compose logs -f        # Will not work
+```
+
+#### Verification
+
+Verify you have Docker Compose v2:
+
+```bash
+# Check version (v2 shows "Docker Compose version X.Y.Z")
+docker compose version
+
+# Should output something like:
+# Docker Compose version v2.x.x
+```
+
+#### Installation
+
+If you only have the old `docker-compose` tool:
+
+```bash
+# On macOS with Docker Desktop (recommended)
+# Already included with Docker Desktop 4.0+
+
+# On Linux, upgrade Docker:
+sudo apt update && sudo apt upgrade docker-compose-plugin
+
+# Or install Docker Compose v2 directly:
+curl -L "https://github.com/docker/compose/releases/latest/download/docker-compose-$(uname -s)-$(uname -m)" -o /usr/local/bin/docker-compose
+chmod +x /usr/local/bin/docker-compose
+```
+
+### Makefile Integration
+
+The Makefile uses `docker-compose` command for compatibility. When running make targets, ensure your system provides `docker-compose` as either:
+
+1. A shell alias to `docker compose` (recommended)
+2. A symlink: `ln -s $(which docker) /usr/local/bin/docker-compose`
+3. The Docker Compose v2 plugin directly
+
+**Setup Alias (Optional but Recommended)**
+
+Add to your shell configuration (`.bashrc`, `.zshrc`, etc.):
+
+```bash
+alias docker-compose='docker compose'
+```
+
+Then:
+
+```bash
+source ~/.zshrc  # or ~/.bashrc
+make netatalk    # Now uses Docker Compose v2
+```
+
+---
+
 ## Project Architecture Overview
 
 **throwback_mac** deploys three complementary services for vintage Mac support:
