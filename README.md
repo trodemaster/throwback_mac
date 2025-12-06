@@ -169,6 +169,14 @@ The macproxy service enables vintage web browsers to access modern web content:
 
 ## Network Requirements
 
+### Host Network Mode and Bridge Network Coordination
+
+**Important Network Architecture:**
+- **Netatalk** and **jrouter** use `network_mode: host` for AppleTalk/EtherTalk functionality
+- **cnid_db** (MariaDB) is on the bridge network but exposes port 3306 to the host
+- **Netatalk** (running on host network) connects to MariaDB via `localhost:3306` (not the bridge network DNS)
+- This ensures AppleTalk routing works while maintaining database connectivity
+
 ### Host Network Access
 
 - Netatalk and jrouter require host network mode for AppleTalk
@@ -180,6 +188,7 @@ The macproxy service enables vintage web browsers to access modern web content:
 
 - **548** (TCP) - AFP file sharing
 - **631** (TCP) - CUPS printing
+- **3306** (TCP) - MariaDB database (exposed for host network access)
 - **8081** (TCP) - Adminer database UI (internal network)
 - **9459** (TCP) - jrouter monitoring (internal network)
 - **5001** (TCP) - macproxy HTTP proxy

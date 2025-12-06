@@ -48,8 +48,9 @@ export AFP_CNID_SQL_PASS="dbpassword123"
 # AFP database name
 export AFP_CNID_SQL_DB="afp_db"
 
-# Database host (use cnid_db for Docker Compose networking)
-export AFP_CNID_SQL_HOST="cnid_db"
+# Database host (defaults to localhost since netatalk runs on host network)
+# The MariaDB port (3306) is exposed to the host for connectivity
+export AFP_CNID_SQL_HOST="localhost"
 
 # ============================================================================
 # jrouter AppleTalk Router Configuration

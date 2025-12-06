@@ -20,7 +20,7 @@ services:
       - AFP_PASS2=${AFP_PASS2:-}
       - AFP_GROUP=${AFP_GROUP:-macgroup}
       - AFP_CNID_BACKEND=mysql
-      - AFP_CNID_SQL_HOST=${AFP_CNID_SQL_HOST:-cnid_db}
+      - AFP_CNID_SQL_HOST=${AFP_CNID_SQL_HOST:-localhost}
       - AFP_CNID_SQL_USER=${AFP_CNID_SQL_USER:-afpuser}
       - AFP_CNID_SQL_PASS=${AFP_CNID_SQL_PASS:-changeme123}
       - AFP_CNID_SQL_DB=${AFP_CNID_SQL_DB:-afp_db}
@@ -42,6 +42,8 @@ services:
     restart: unless-stopped
     networks:
       - afp_network
+    ports:
+      - "3306:3306"
     volumes:
       - cnid_db_data:/var/lib/mysql
     environment:
