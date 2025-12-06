@@ -9,6 +9,10 @@
 # Default target
 .DEFAULT_GOAL := help
 
+# Docker Compose v2 (modern tool, integrated into Docker CLI)
+# NEVER use the deprecated docker-compose command
+DOCKER_COMPOSE := docker compose
+
 # Colors for output
 RED := \033[0;31m
 GREEN := \033[0;32m
@@ -70,7 +74,7 @@ help:
 
 validate:
 	@echo "$(BLUE)Validating docker-compose.yml...$(NC)"
-	@docker-compose config > /dev/null && echo "$(GREEN)✓ Configuration valid$(NC)" || echo "$(RED)✗ Configuration invalid$(NC)"
+	@$(DOCKER_COMPOSE) config > /dev/null && echo "$(GREEN)✓ Configuration valid$(NC)" || echo "$(RED)✗ Configuration invalid$(NC)"
 
 shell-check:
 	@echo "$(BLUE)Checking shell script syntax...$(NC)"
@@ -86,30 +90,30 @@ shell-check:
 
 build: validate
 	@echo "$(BLUE)Building all services...$(NC)"
-	@docker-compose build
+	@$(DOCKER_COMPOSE) build
 
 up: validate
 	@echo "$(BLUE)Starting all services...$(NC)"
-	@docker-compose up -d
+	@$(DOCKER_COMPOSE) up -d
 	@echo "$(GREEN)✓ All services started$(NC)"
 	@echo ""
 	@make ps
 
 down:
 	@echo "$(BLUE)Stopping all services...$(NC)"
-	@docker-compose down
+	@$(DOCKER_COMPOSE) down
 	@echo "$(GREEN)✓ All services stopped$(NC)"
 
 ps:
 	@echo "$(BLUE)Service Status:$(NC)"
-	@docker-compose ps
+	@$(DOCKER_COMPOSE) ps
 
 logs:
-	@docker-compose logs -f
+	@$(DOCKER_COMPOSE) logs -f
 
 clean: down
 	@echo "$(RED)Removing containers, networks, and volumes...$(NC)"
-	@docker-compose down --volumes
+	@$(DOCKER_COMPOSE) down --volumes
 	@echo "$(GREEN)✓ All containers and volumes removed$(NC)"
 
 rebuild: clean build up
@@ -121,22 +125,22 @@ rebuild: clean build up
 
 netatalk: validate
 	@echo "$(BLUE)Building and starting netatalk (+ dependencies)...$(NC)"
-	@docker-compose up -d cnid_db
+	@$(DOCKER_COMPOSE) up -d cnid_db
 	@echo "$(YELLOW)Waiting for database to be ready...$(NC)"
 	@sleep 5
-	@docker-compose up -d netatalk
+	@$(DOCKER_COMPOSE) up -d netatalk
 	@echo "$(GREEN)✓ Netatalk started$(NC)"
 	@echo ""
 	@make ps
 
 netatalk-clean:
 	@echo "$(RED)Stopping netatalk and cnid-db...$(NC)"
-	@docker-compose stop netatalk cnid_db 2>/dev/null || true
-	@docker-compose rm -f netatalk cnid_db 2>/dev/null || true
+	@$(DOCKER_COMPOSE) stop netatalk cnid_db 2>/dev/null || true
+	@$(DOCKER_COMPOSE) rm -f netatalk cnid_db 2>/dev/null || true
 	@echo "$(GREEN)✓ Netatalk and cnid-db removed$(NC)"
 
 netatalk-logs:
-	@docker-compose logs -f netatalk
+	@$(DOCKER_COMPOSE) logs -f netatalk
 
 # ============================================================================
 # JROUTER APPLETALK ROUTER
@@ -144,25 +148,25 @@ netatalk-logs:
 
 jrouter: validate
 	@echo "$(BLUE)Building and starting jrouter (+ dependencies)...$(NC)"
-	@docker-compose up -d cnid_db
+	@$(DOCKER_COMPOSE) up -d cnid_db
 	@echo "$(YELLOW)Waiting for database to be ready...$(NC)"
 	@sleep 5
-	@docker-compose up -d netatalk
+	@$(DOCKER_COMPOSE) up -d netatalk
 	@echo "$(YELLOW)Waiting for netatalk to be ready...$(NC)"
 	@sleep 3
-	@docker-compose up -d jrouter
+	@$(DOCKER_COMPOSE) up -d jrouter
 	@echo "$(GREEN)✓ jrouter started (with netatalk + cnid-db)$(NC)"
 	@echo ""
 	@make ps
 
 jrouter-clean:
 	@echo "$(RED)Stopping jrouter...$(NC)"
-	@docker-compose stop jrouter 2>/dev/null || true
-	@docker-compose rm -f jrouter 2>/dev/null || true
+	@$(DOCKER_COMPOSE) stop jrouter 2>/dev/null || true
+	@$(DOCKER_COMPOSE) rm -f jrouter 2>/dev/null || true
 	@echo "$(GREEN)✓ jrouter removed$(NC)"
 
 jrouter-logs:
-	@docker-compose logs -f jrouter
+	@$(DOCKER_COMPOSE) logs -f jrouter
 
 # ============================================================================
 # MACPROXY HTTP PROXY
@@ -170,22 +174,22 @@ jrouter-logs:
 
 macproxy: validate
 	@echo "$(BLUE)Building and starting macproxy (+ dependencies)...$(NC)"
-	@docker-compose up -d cnid_db
+	@$(DOCKER_COMPOSE) up -d cnid_db
 	@echo "$(YELLOW)Waiting for database to be ready...$(NC)"
 	@sleep 5
-	@docker-compose up -d macproxy
+	@$(DOCKER_COMPOSE) up -d macproxy
 	@echo "$(GREEN)✓ macproxy started$(NC)"
 	@echo ""
 	@make ps
 
 macproxy-clean:
 	@echo "$(RED)Stopping macproxy...$(NC)"
-	@docker-compose stop macproxy 2>/dev/null || true
-	@docker-compose rm -f macproxy 2>/dev/null || true
+	@$(DOCKER_COMPOSE) stop macproxy 2>/dev/null || true
+	@$(DOCKER_COMPOSE) rm -f macproxy 2>/dev/null || true
 	@echo "$(GREEN)✓ macproxy removed$(NC)"
 
 macproxy-logs:
-	@docker-compose logs -f macproxy
+	@$(DOCKER_COMPOSE) logs -f macproxy
 
 # ============================================================================
 # CNID DATABASE (MARIADB)
@@ -193,7 +197,7 @@ macproxy-logs:
 
 cnid-db: validate
 	@echo "$(BLUE)Building and starting cnid-db (MariaDB)...$(NC)"
-	@docker-compose up -d cnid_db
+	@$(DOCKER_COMPOSE) up -d cnid_db
 	@echo "$(YELLOW)Waiting for database to be ready...$(NC)"
 	@sleep 5
 	@echo "$(GREEN)✓ cnid-db started$(NC)"
@@ -202,12 +206,12 @@ cnid-db: validate
 
 cnid-db-clean:
 	@echo "$(RED)Stopping cnid-db...$(NC)"
-	@docker-compose stop cnid_db 2>/dev/null || true
-	@docker-compose rm -f cnid_db 2>/dev/null || true
+	@$(DOCKER_COMPOSE) stop cnid_db 2>/dev/null || true
+	@$(DOCKER_COMPOSE) rm -f cnid_db 2>/dev/null || true
 	@echo "$(GREEN)✓ cnid-db removed$(NC)"
 
 cnid-db-logs:
-	@docker-compose logs -f cnid_db
+	@$(DOCKER_COMPOSE) logs -f cnid_db
 
 # ============================================================================
 # ADMINER DATABASE UI
@@ -215,10 +219,10 @@ cnid-db-logs:
 
 adminer: validate
 	@echo "$(BLUE)Building and starting adminer (+ dependencies)...$(NC)"
-	@docker-compose up -d cnid_db
+	@$(DOCKER_COMPOSE) up -d cnid_db
 	@echo "$(YELLOW)Waiting for database to be ready...$(NC)"
 	@sleep 5
-	@docker-compose up -d adminer
+	@$(DOCKER_COMPOSE) up -d adminer
 	@echo "$(GREEN)✓ adminer started$(NC)"
 	@echo "$(BLUE)Access Adminer at: http://localhost:8081$(NC)"
 	@echo ""
@@ -226,12 +230,12 @@ adminer: validate
 
 adminer-clean:
 	@echo "$(RED)Stopping adminer...$(NC)"
-	@docker-compose stop adminer 2>/dev/null || true
-	@docker-compose rm -f adminer 2>/dev/null || true
+	@$(DOCKER_COMPOSE) stop adminer 2>/dev/null || true
+	@$(DOCKER_COMPOSE) rm -f adminer 2>/dev/null || true
 	@echo "$(GREEN)✓ adminer removed$(NC)"
 
 adminer-logs:
-	@docker-compose logs -f adminer
+	@$(DOCKER_COMPOSE) logs -f adminer
 
 # ============================================================================
 # UTILITY TARGETS
@@ -252,7 +256,7 @@ check: validate
 
 health:
 	@echo "$(BLUE)Checking service health...$(NC)"
-	@docker-compose ps --services --filter "status=running" | wc -l
+	@$(DOCKER_COMPOSE) ps --services --filter "status=running" | wc -l
 	@echo "services running"
 
 # ============================================================================
