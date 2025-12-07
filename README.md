@@ -45,58 +45,80 @@ direnv allow
 
 Key configuration options in `.envrc`:
 
-- `AFP_USER` / `AFP_PASS` - Primary AFP user credentials
-- `AFP_USER2` / `AFP_PASS2` - Secondary AFP user (optional)
-- `SERVER_NAME` - Name of the AFP server
+- `AFP_USER` / `AFP_PASS` - AFP user credentials (max 8 characters for password)
+- `AFP_GROUP` - Unix group name for AFP user
+- `SERVER_NAME` - Name of the AFP server (appears in Chooser)
+- `SHARE_NAME` - Primary AFP share name
+- `AFP_SHARE_PATH` - Path to share directory (e.g., `/mnt/zen-macos`)
 - `ATALKD_INTERFACE` - Network interface for AppleTalk (default: en0)
 - `JROUTER_INTERFACE` - Network interface for jrouter (default: en0)
+- `AFP_CNID_SQL_HOST` - Database host (use 127.0.0.1 for TCP, not socket)
+- `AFP_CNID_SQL_PORT` - Database port (default: 3306)
 - `MARIADB_ROOT_PASSWORD` / `AFP_CNID_SQL_PASS` - Database passwords (must match)
 
 ### 3. Directory Structure
 
 ```
 throwback_mac/
-├── README.md                    # This file
+├── README.md                    # Project overview and usage
 ├── docker-compose.yml           # Main orchestration file
 ├── .envrc.example              # Environment variables template
 ├── .envrc                       # Your configuration (git-ignored)
-├── .gitignore                  # Git ignore rules
+├── Makefile                    # Make command interface for services
 ├── jrouter/
-│   └── jrouter.yaml           # jrouter configuration
+│   └── jrouter.yaml           # jrouter AppleTalk configuration
+├── netatalk/
+│   └── AppleVolumes.default   # Netatalk volume definitions
 ├── macproxy/
-│   └── config.py              # macproxy extensions configuration (optional)
+│   └── config.py              # macproxy extensions configuration
 └── volumes/
     └── netatalk/
-        ├── share/             # AFP primary share
-        └── backup/            # Time Machine backup volume
+        └── share/             # AFP primary share (mounted from external path)
 ```
 
-### 4. Launch Services
+### 4. Launch Services with Make
 
-With direnv configured:
+This project uses `make` commands for simplified service management:
 
 ```bash
 # Load environment variables
 direnv allow
 
 # Start all services
-docker-compose up -d
+make
+
+# Start just Netatalk + database
+make netatalk
+
+# Start Netatalk + jrouter
+make jrouter
 
 # View logs
-docker-compose logs -f
+make logs
 
-# Stop services
-docker-compose down
+# View logs for specific service
+make netatalk-logs
+
+# Stop all services
+make down
+
+# Stop and remove containers/volumes
+make clean
+
+# Full rebuild (clean + build + start)
+make rebuild
 ```
+
+See **Implementation.md** for complete Makefile command reference, deployment procedures, and troubleshooting guide.
 
 ### 5. Verify Deployment
 
 ```bash
 # Check container status
-docker-compose ps
+make ps
 
 # Check Netatalk logs
-docker-compose logs netatalk
+make netatalk-logs
 
 # Access Adminer UI for database management
 open http://localhost:8081
@@ -111,20 +133,22 @@ curl -x localhost:5001 http://example.com
 
 The Netatalk container provides AFP file sharing with:
 
-- MySQL CNID backend for better performance and scalability
-- Two shared volumes:
-  - Primary share: General file sharing
-  - Secondary share: Time Machine backup support
+- MySQL CNID backend for metadata and performance
+- Single configurable share via `AFP_SHARE_PATH` environment variable
 - Zeroconf/mDNS support for automatic network discovery
 - CUPS printing support for classic Mac OS applications
+- Host network mode for proper AppleTalk functionality
 
 **Environment Variables:**
-- `AFP_USER`, `AFP_PASS` - Primary user
-- `AFP_USER2`, `AFP_PASS2` - Secondary user (optional)
+- `AFP_USER`, `AFP_PASS` - User credentials (max 8 chars for password)
 - `AFP_GROUP` - Unix group name
 - `SERVER_NAME` - Displayed AFP server name
-- `SHARE_NAME`, `SHARE_NAME2` - Share volume names
+- `SHARE_NAME` - Share volume name
+- `AFP_SHARE_PATH` - Local path to share (mounted as /mnt/afpshare in container)
 - `ATALKD_INTERFACE` - Network interface for AppleTalk
+
+**Volume Configuration:**
+The `AppleVolumes.default` file defines available shares and uses the MySQL CNID backend for each.
 
 ### jrouter AppleTalk Router
 
@@ -259,17 +283,17 @@ Access the Adminer web interface at `http://localhost:8081`:
 
 ### Logs
 
-View logs for all services or individual services:
+View logs for all services or individual services using make:
 
 ```bash
 # All services
-docker-compose logs -f
+make logs
 
 # Specific service
-docker-compose logs -f netatalk
-docker-compose logs -f cnid_db
-docker-compose logs -f jrouter
-docker-compose logs -f macproxy
+make netatalk-logs
+make cnid-db-logs
+make jrouter-logs
+make macproxy-logs
 ```
 
 ## Security Considerations
@@ -298,9 +322,8 @@ docker-compose logs -f macproxy
 
 ### Persistent Volumes
 
-- `cnid_db_data` - MariaDB database files
-- `./volumes/netatalk/share/` - AFP primary share data
-- `./volumes/netatalk/backup/` - Time Machine backup volume
+- `cnid_db_data` - MariaDB database files (managed by Docker)
+- `AFP_SHARE_PATH` - AFP share data (local filesystem, mounted to container)
 
 ### Volume Management
 
@@ -349,23 +372,31 @@ environment:
 
 ## Status
 
-**Work in Progress (WIP)**
+**Current Phase**: Debugging Netatalk startup issues
 
 ### Completed
 - [x] docker-compose.yml configuration with all three services
 - [x] .envrc.example environment variables template
-- [x] README with deployment guide
+- [x] Makefile with service management commands
+- [x] jrouter/jrouter.yaml template configuration
+- [x] macproxy/config.py extensions configuration
+- [x] AppleVolumes.default custom volume configuration
+- [x] Time Machine configuration removed
+- [x] Docker Compose v2 migration
+- [x] Command output visibility in Makefile
 
 ### In Progress / TODO
-- [ ] Create jrouter/jrouter.yaml template configuration
-- [ ] Create macproxy/config.py for extensions configuration
+- [ ] **URGENT**: Fix Netatalk container startup loop (see Implementation.md for details)
 - [ ] Test Netatalk container startup and database connectivity
 - [ ] Test AFP share accessibility from vintage Mac
-- [ ] Test Time Machine backup functionality
 - [ ] Test jrouter AppleTalk networking
 - [ ] Test macproxy HTTP proxy functionality
 - [ ] Verify all containers health checks
 - [ ] Document troubleshooting solutions from testing
+
+### Known Issues
+- Netatalk container fails during entrypoint "Setting up users and groups" phase
+- See **Implementation.md** for detailed debugging information
 
 ## License
 

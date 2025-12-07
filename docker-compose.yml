@@ -8,27 +8,23 @@ services:
     cap_add:
       - NET_ADMIN
     volumes:
-      - ./volumes/netatalk/share:/mnt/afpshare
-      - ./volumes/netatalk/backup:/mnt/afpbackup
+      - ${AFP_SHARE_PATH:-./volumes/netatalk/share}:/mnt/afpshare:delegated
       - /var/run/dbus:/var/run/dbus
+      - ./netatalk/AppleVolumes.default:/etc/netatalk/AppleVolumes.default:ro
     environment:
       - AFP_USER=${AFP_USER:-macuser}
       - AFP_PASS=${AFP_PASS:-changeme123}
-      - AFP_USER2=${AFP_USER2:-}
-      - AFP_PASS2=${AFP_PASS2:-}
       - AFP_GROUP=${AFP_GROUP:-macgroup}
       - AFP_CNID_BACKEND=mysql
-      - AFP_CNID_SQL_HOST=${AFP_CNID_SQL_HOST:-localhost}
+      - AFP_CNID_SQL_HOST=${AFP_CNID_SQL_HOST:-127.0.0.1}
+      - AFP_CNID_SQL_PORT=${AFP_CNID_SQL_PORT:-3306}
       - AFP_CNID_SQL_USER=${AFP_CNID_SQL_USER:-afpuser}
       - AFP_CNID_SQL_PASS=${AFP_CNID_SQL_PASS:-changeme123}
       - AFP_CNID_SQL_DB=${AFP_CNID_SQL_DB:-afp_db}
       - SERVER_NAME=${SERVER_NAME:-Throwback Mac}
       - SHARE_NAME=${SHARE_NAME:-Public}
-      - SHARE_NAME2=${SHARE_NAME2:-Time Machine}
       - AFP_LOGLEVEL=${AFP_LOGLEVEL:-info}
       - ATALKD_INTERFACE=${ATALKD_INTERFACE:-en0}
-      - DISABLE_TIMEMACHINE=${DISABLE_TIMEMACHINE:-0}
-      - TZ=${TZ:-UTC}
     depends_on:
       cnid_db:
         condition: service_healthy

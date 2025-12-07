@@ -10,25 +10,21 @@
 export AFP_USER="macuser"
 export AFP_PASS="changeme123"
 
-# Secondary AFP user (optional - leave empty to disable)
-export AFP_USER2="guest"
-export AFP_PASS2="guest123"
-
 # AFP user group name
 export AFP_GROUP="macgroup"
 
 # AFP server name (appears in Chooser)
 export SERVER_NAME="Throwback Mac"
 
-# AFP share names
+# AFP share name
 export SHARE_NAME="Public"
-export SHARE_NAME2="Time Machine"
+
+# AFP share path (Lima VM mount point: /Volumes/zen/macOS -> /mnt/zen-macos)
+# Use /mnt/zen-macos as the share path, or set to local path for testing
+export AFP_SHARE_PATH="/mnt/zen-macos"
 
 # AFP logging level (debug, info, warn, error)
 export AFP_LOGLEVEL="info"
-
-# Disable Time Machine backup volume (0=enabled, 1=disabled)
-export DISABLE_TIMEMACHINE="0"
 
 # Network interface for AppleTalk (e.g., en0, en1, eth0)
 # Run 'ifconfig' to see available interfaces
@@ -48,9 +44,12 @@ export AFP_CNID_SQL_PASS="dbpassword123"
 # AFP database name
 export AFP_CNID_SQL_DB="afp_db"
 
-# Database host (defaults to localhost since netatalk runs on host network)
+# Database host (use 127.0.0.1 to force TCP connection, not socket)
 # The MariaDB port (3306) is exposed to the host for connectivity
-export AFP_CNID_SQL_HOST="localhost"
+export AFP_CNID_SQL_HOST="127.0.0.1"
+
+# Database port (must match the exposed port in docker-compose.yml)
+export AFP_CNID_SQL_PORT="3306"
 
 # ============================================================================
 # jrouter AppleTalk Router Configuration
@@ -125,10 +124,10 @@ export TZ="UTC"
 #    direnv status
 #    env | grep AFP
 #
-# 5. Create data directories:
-#    mkdir -p volumes/netatalk/{share,backup}
+# 5. Create data directory:
+#    mkdir -p volumes/netatalk/share
 #
 # 6. Start services:
-#    docker-compose up -d
+#    docker compose up -d
 #
 # ============================================================================

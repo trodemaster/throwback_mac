@@ -1,0 +1,13 @@
+# AppleVolumes.default - Netatalk volume configuration
+# This file defines the volumes/shares that are available via AFP
+
+# Syntax: path [options]
+# where options can include:
+#   -name "Volume Name"
+#   -cnidscheme mysql
+
+# Primary share - configured via AFP_SHARE_PATH environment variable
+/mnt/afpshare -name:"${SHARE_NAME:-Public}" -cnidscheme:mysql
+
+# Home directory shares (optional - uncomment to enable)
+# ~ -name:"Home" -cnidscheme:mysql
