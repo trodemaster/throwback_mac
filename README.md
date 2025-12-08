@@ -234,12 +234,107 @@ Ensure your firewall rules allow:
 3. Check Docker daemon is running
 4. Review logs: `docker-compose logs [SERVICE_NAME]`
 
+### Testing Network Port Connectivity
+
+#### Testing TCP Ports
+
+```bash
+# Test if TCP port is listening (requires nc/netcat)
+nc -zv localhost 548         # AFP port
+nc -zv localhost 631         # CUPS port
+nc -zv localhost 3306        # MariaDB port
+nc -zv localhost 8081        # Adminer port
+nc -zv localhost 5001        # macproxy port
+nc -zv localhost 9459        # jrouter monitoring port
+
+# Using lsof to see what processes are listening on ports (requires sudo)
+sudo lsof -i TCP:548         # AFP server
+sudo lsof -i TCP:631         # CUPS
+sudo lsof -i TCP:3306        # Database
+```
+
+#### Testing UDP Ports
+
+```bash
+# Test if UDP port is accessible (requires nc/netcat with -u flag)
+nc -uz localhost 201         # AppleTalk DDP (requires GRPC forwarder)
+nc -uz localhost 66          # Zone Information Protocol (optional)
+
+# Using ss command to check UDP listening ports in Lima VM
+lima ss -ulnp               # Show all UDP listening ports in VM
+lima ss -ulnp | grep 201    # Check if port 201 is listening
+lima ss -ulnp | grep atalkd # Check atalkd process
+
+# From macOS host, check UDP forwarding (requires sudo)
+sudo ss -ulnp | grep -E "201|66"
+```
+
+#### Checking Services from Lima VM
+
+```bash
+# Enter Lima shell
+lima
+
+# Check all listening TCP ports
+ss -tlnp
+
+# Check all listening UDP ports  
+ss -ulnp
+
+# Check specific port
+ss -tlnp | grep 548         # AFP
+ss -ulnp | grep 201         # AppleTalk DDP
+
+# Check process status
+ps aux | grep atalkd        # AppleTalk daemon
+ps aux | grep afpd          # AFP daemon
+ps aux | grep netatalk      # All Netatalk processes
+
+# Exit Lima shell
+exit
+```
+
+#### From Docker Container
+
+```bash
+# Check if netatalk services are running in container
+docker exec netatalk_afp ps aux | grep -E "atalkd|afpd|papd"
+
+# Check ports in container (requires docker exec with ss/netstat)
+docker exec netatalk_afp ss -tlnp | grep 548
+docker exec netatalk_afp ss -ulnp | grep 201
+```
+
+### Enabling UDP Port Forwarding for AppleTalk
+
+UDP port forwarding requires Lima to use the gRPC forwarder instead of SSH. To enable:
+
+```bash
+# Option 1: Start Lima with GRPC forwarder (one-time)
+LIMA_SSH_PORT_FORWARDER=false limactl start default
+
+# Option 2: Persistent - Add to shell profile (~/.zshrc or ~/.bashrc)
+export LIMA_SSH_PORT_FORWARDER=false
+# Then restart Lima
+limactl stop default
+limactl start default
+```
+
+**Verify UDP forwarding is working:**
+
+```bash
+# Check Lima hostagent logs show UDP port forwarding (look for lines like):
+# INFO[0013] [hostagent] Forwarding UDP from 0.0.0.0:201 to 0.0.0.0:201
+limactl shell default cat /var/log/hostagent.log | grep UDP
+```
+
 ### AFP Connection Issues
 
 1. Verify server appears in Chooser: Check Netatalk logs for mDNS registration
 2. Check network interface: `ATALKD_INTERFACE` must match your active interface
-3. Firewall rules: Ensure port 548 is accessible
+3. Firewall rules: Ensure port 548 (TCP) and 201 (UDP) are accessible
 4. D-Bus availability: Required for Zeroconf on macOS
+5. Verify AppleTalk is enabled: Check `afp.conf` has `appletalk = yes`
 
 ### Database Connection Errors
 
@@ -253,6 +348,7 @@ Ensure your firewall rules allow:
 2. Verify jrouter.yaml is valid YAML
 3. Check monitoring: `curl http://localhost:9459` (from inside container network)
 4. Review logs: `docker-compose logs jrouter`
+5. Verify UDP ports 201 and 66 are forwarded from Lima VM
 
 ### macproxy Issues
 

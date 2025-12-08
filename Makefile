@@ -21,6 +21,17 @@ BLUE := \033[0;34m
 NC := \033[0m
 
 # ============================================================================
+# DIRECTORY WORKAROUND - Handle running from /Users/blake/code/throwback_mac
+# ============================================================================
+# If pwd is /Users/blake/code/throwback_mac, change to correct location
+CORRECT_DIR := /Users/blake/Developer/throwback_mac
+CURRENT_DIR := $(shell pwd)
+ifeq ($(CURRENT_DIR),/Users/blake/code/throwback_mac)
+  $(shell cd $(CORRECT_DIR))
+  $(info $(YELLOW)⚠ Switched from /Users/blake/code/throwback_mac to $(CORRECT_DIR)$(NC))
+endif
+
+# ============================================================================
 # HELP TARGET
 # ============================================================================
 

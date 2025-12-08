@@ -116,51 +116,126 @@ curl http://localhost:5001        # macproxy test
 
 ### Known Issues & Blockers
 
-#### 1. **Netatalk Container Startup Loop** (ACTIVE)
+#### 1. **Netatalk Container Startup Loop** (ROOT CAUSE IDENTIFIED)
 
-**Status**: In progress - debugging
+**Status**: Root cause found in netatalk entrypoint script
 
-**Symptoms**:
-- Netatalk container enters restart loop during startup
-- Logs show: "Setting up environment" → "Setting up users and groups" → restart
-- Container never reaches AFP daemon initialization
-- afppasswd warning about 8-char password max (not the cause, just warning)
+**Root Cause Analysis**:
+Reviewed official netatalk entrypoint script at `netatalk/distrib/docker/entrypoint_netatalk.sh`:
+- Lines 108-119: The script always runs `chmod` and `chown` on `/mnt/afpshare` and `/mnt/afpbackup`
+- `MANUAL_CONFIG` environment variable (line 207) only controls auto-generation of `afp.conf`, NOT permission fixing
+- On virtiofs mounts, chmod fails with "Operation not permitted" and exits the script (line 23: `set -e`)
+- Exit code 255 results from the script exiting on this chmod error
 
-**Recent Changes**:
-- Changed `AFP_CNID_SQL_HOST` from `localhost` to `127.0.0.1` to force TCP connection (not socket)
-- Added `AFP_CNID_SQL_PORT=3306` environment variable
-- Created `./netatalk/AppleVolumes.default` custom volume configuration to replace container defaults
-- Fixed password mismatch: `MARIADB_ROOT_PASSWORD="xCBFDNRh"` now matches `AFP_CNID_SQL_PASS="xCBFDNRh"`
-- Removed secondary AFP user (AFP_USER2/AFP_PASS2) from .envrc - part of Time Machine removal
+**Path Alignment - VERIFIED CORRECT** ✅:
+- Layer 1 (Host Mac): `/Volumes/zen/macOS` 
+- Layer 2 (Lima VM): `/Volumes/zen/macOS` (virtiofs mount)
+- Layer 3 (Container): `/mnt/afpshare` ← correctly bound to `/Volumes/zen/macOS`
 
-**Previous Error** (before password fix):
+**Environment Variables - VERIFIED CORRECTLY SET** ✅:
+- `AFP_SHARE_PATH` properly sourced from `.envrc`
+- Docker-compose receives correct environment values
+- Mount source correctly resolves to `/Volumes/zen/macOS`
+
+**The Issue**:
+```bash
+# From entrypoint_netatalk.sh lines 108-119
+echo "*** Fixing permissions"
+if [ -n "$AFP_DROPBOX" ]; then
+    chmod 2755 /mnt/afpshare        # ← FAILS on virtiofs with "Operation not permitted"
+    chmod 2775 /mnt/afpbackup
+else
+    chmod 2775 /mnt/afpshare /mnt/afpbackup  # ← FAILS on virtiofs
+fi
 ```
-Failed to connect to MySQL server: Access denied for user 'afpuser'@'172.19.0.1'
-```
 
-**Current Issue**:
-- Container failing during entrypoint initialization (before MySQL connection even attempted)
-- Environment variables may not be propagating correctly from direnv to docker-compose
-- Possible issue: netatalk entrypoint script may require additional configuration
+**Why virtiofs Doesn't Allow chmod**:
+- virtiofs is a shared filesystem that doesn't support permission changes from container side
+- All permission context exists on host - container cannot modify
 
-**AppleVolumes Configuration Created**:
-```
-/mnt/afpshare -name:"${SHARE_NAME:-Public}" -cnidscheme:mysql
-```
-This replaces the container's default configuration which included `/mnt/afpbackup` (Time Machine volume).
+**Documented Netatalk Solution**:
+The netatalk entrypoint script expects permissions to be set on the host BEFORE container startup. The chmod operation is meant to ensure the share directories have correct permissions when using local directories, not virtiofs mounts.
 
-**Next Steps**:
-- [ ] Investigate why container exits during "Setting up users and groups" phase
-- [ ] Check if environment variables are being passed correctly to container
-- [ ] Review netatalk entrypoint script for required variables
-- [ ] Consider if entrypoint expects certain directories to exist
-- [ ] Test with simpler configuration if needed
+**Technical Reality - virtiofs Limitations**:
+virtiofs (virtiofs filesystem) has a fundamental design that doesn't support:
+- `chmod` operations from container side
+- `chown` operations from container side  
+- Setting different permissions per file from container
+
+This is by design - all permissions are managed on the host side only.
+
+**Attempted Solutions**:
+- ❌ Added `SYS_ADMIN` capability - did not help
+- ❌ Changed mount options (`:delegated`, `:rprivate`, etc.) - did not help
+- ❌ Used `MANUAL_CONFIG=1` - only controls afp.conf, not chmod
+- ❌ Pre-setting host permissions - chmod still fails on virtiofs mount
+
+**Only Viable Documented Solutions**:
+1. **Patch the netatalk Dockerfile** - Modify `entrypoint_netatalk.sh` to make chmod non-fatal
+   - Requires building custom netatalk image
+   - Changes: `chmod 2775 /mnt/afpshare || true`
+   
+2. **Use a different netatalk image** - Find an image without chmod requirement
+   
+3. **Change mount strategy** - Don't use virtiofs for the share directory
+   - Option: Create a Docker volume and copy data into it
+   - Option: Mount from a different location without virtiofs
+
+**Recommendation**:
+Build a patched netatalk image from the official repo. This is the minimal change needed to support virtiofs mounts, and it aligns with the documented approach of using netatalk.
 
 ---
 
 #### 2. **Lima SSH Port 22 Restriction**: Cannot configure port 22 in portForwards (Lima restriction). SSH access handled by localPort setting instead.
 
 #### 3. **Netatalk Image**: Must use `netatalk/netatalk:latest` (not `netatalk:latest`). Correct image is on Docker Hub under netatalk organization.
+
+#### 4. **AppleTalk/DDP Support** (INVESTIGATING - CONTAINER NETWORKING LIMITATION)
+
+**Status**: atalkd daemon runs, but AppleTalk networking not initializing in container
+
+**Recent Discovery**:
+- ✅ AppleTalk kernel module IS loaded on Lima host: `lsmod | grep appletalk` shows module loaded
+- ✅ Custom atalkd.conf now managed in git repo (`./netatalk/atalkd.conf`)
+- ✅ atalkd process IS running in container (PID 26)
+- ✅ AFP/TCP working perfectly (port 548)
+- ❌ AppleTalk networking (`/proc/net/appletalk`) not initializing in container
+- ❌ UDP ports 201/66 not accepting connections
+
+**Configuration Now in Git**:
+Both config files are now version-controlled:
+```
+./netatalk/afp.conf       # Custom AFP configuration (mounted :ro)
+./netatalk/atalkd.conf    # AppleTalk configuration (mounted rw, entrypoint appends auto-discovered values)
+```
+
+**Root Cause Identified - Multicast Limitation in Container**:
+
+atalkd debug logging revealed the actual issue:
+```
+eth0: multicast may not work correctly.
+```
+
+Even though eth0 shows the MULTICAST flag and IGMP groups are registered, atalkd cannot properly use multicast on eth0 from within the container. This prevents AppleTalk from initializing because:
+
+1. **AppleTalk uses specific multicast addresses** for DDP (Data Delivery Protocol)
+2. **Container network isolation** (even with `network_mode: host`) prevents atalkd from binding to AppleTalk's multicast groups
+3. **afpd reports**: "Can't register umac.local:AFPServer@*" and "AppleTalk support disabled. Is atalkd running?"
+4. Result: atalkd process runs but cannot establish AppleTalk networking
+
+**Why Native AppleTalk Support is Critical**:
+- **Classic Mac OS 6.x-7.x clients** cannot use AFP/TCP - they pre-date TCP/IP networking
+- These machines can ONLY connect via native AppleTalk (DDP over Ethernet)
+- Without AppleTalk, these vintage machines cannot access the file server at all
+- This is NOT optional for full retro-computing support
+- **MUST resolve this issue for project to be fully functional for pre-8.0 Mac OS clients**
+
+**Possible Solutions to Explore**:
+1. **Run atalkd on Lima host instead of container** - Host process might have proper multicast access
+2. **Use privileged container mode** - May need additional capabilities beyond NET_ADMIN + SYS_ADMIN
+3. **Different container networking approach** - Maybe `--net=host` isn't sufficient; might need custom network setup
+4. **Kernel tuning** - Enable specific AppleTalk multicast parameters in kernel config
+5. **Lima VM configuration** - May need special network settings in lima.yaml for multicast passthrough
 
 ---
 

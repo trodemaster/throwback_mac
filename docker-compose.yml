@@ -5,13 +5,14 @@ services:
     container_name: netatalk_afp
     restart: unless-stopped
     network_mode: host
-    cap_add:
-      - NET_ADMIN
+    privileged: true
     volumes:
-      - ${AFP_SHARE_PATH:-./volumes/netatalk/share}:/mnt/afpshare:delegated
+      - ${AFP_SHARE_PATH:-./volumes/netatalk/share}:/data/share
       - /var/run/dbus:/var/run/dbus
-      - ./netatalk/AppleVolumes.default:/etc/netatalk/AppleVolumes.default:ro
+      - ./netatalk/afp.conf:/etc/netatalk/afp.conf:ro
+      - ./netatalk/atalkd.conf:/etc/netatalk/atalkd.conf
     environment:
+      - MANUAL_CONFIG=1
       - AFP_USER=${AFP_USER:-macuser}
       - AFP_PASS=${AFP_PASS:-changeme123}
       - AFP_GROUP=${AFP_GROUP:-macgroup}
@@ -24,7 +25,8 @@ services:
       - SERVER_NAME=${SERVER_NAME:-Throwback Mac}
       - SHARE_NAME=${SHARE_NAME:-Public}
       - AFP_LOGLEVEL=${AFP_LOGLEVEL:-info}
-      - ATALKD_INTERFACE=${ATALKD_INTERFACE:-en0}
+      - ATALKD_INTERFACE=${ATALKD_INTERFACE:-eth0}
+      - ATALKD_OPTIONS=-d
     depends_on:
       cnid_db:
         condition: service_healthy
