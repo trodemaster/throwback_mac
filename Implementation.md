@@ -230,12 +230,36 @@ Even though eth0 shows the MULTICAST flag and IGMP groups are registered, atalkd
 - This is NOT optional for full retro-computing support
 - **MUST resolve this issue for project to be fully functional for pre-8.0 Mac OS clients**
 
-**Possible Solutions to Explore**:
-1. **Run atalkd on Lima host instead of container** - Host process might have proper multicast access
-2. **Use privileged container mode** - May need additional capabilities beyond NET_ADMIN + SYS_ADMIN
-3. **Different container networking approach** - Maybe `--net=host` isn't sufficient; might need custom network setup
-4. **Kernel tuning** - Enable specific AppleTalk multicast parameters in kernel config
-5. **Lima VM configuration** - May need special network settings in lima.yaml for multicast passthrough
+**Debugging Summary - What We Tested**:
+
+1. ✓ Enabled atalkd debug output: `ATALKD_OPTIONS=-d`
+2. ✓ Confirmed AppleTalk kernel module is loaded: `lsmod | grep appletalk` shows module active
+3. ✓ Verified eth0 multicast flag present: `ip link show eth0` shows MULTICAST
+4. ✓ Confirmed IGMP groups registered: `/proc/net/igmp` and `/proc/net/igmp6` have entries
+5. ✓ Tested with `privileged: true` - still same error
+6. ✓ Verified atalkd process starts but fails to initialize AppleTalk networking
+
+**The Exact Error**:
+```
+eth0: multicast may not work correctly.
+afpd: Can't register umac.local:AFPServer@*
+afpd: AppleTalk support disabled. Is atalkd running?
+```
+
+Even though atalkd is running, it cannot establish AppleTalk networking because multicast is unavailable.
+
+**Root Cause - Lima vzNAT Network Limitation**:
+- **vzNAT uses NAT-based networking**, not bridged networking
+- **Multicast doesn't work through NAT translation** - it requires direct Layer 2 access
+- AppleTalk DDP relies on multicast for service discovery and communication
+- Container's eth0 interface, while in host network mode, still doesn't have proper multicast channel to physical network
+- This is a **fundamental limitation of vzNAT + Docker combination**, not a configuration or permission issue
+
+**Possible Solutions to Explore** (in priority order):
+1. **Use Bridged Network instead of vzNAT** - Lima config change; may resolve multicast
+2. **Run atalkd on Lima host outside container** - Host process has direct network access
+3. **Use different virtualization approach** - UTM with bridged network instead of Lima/vzNAT
+4. **Accept TCP-only for now** - Classic Mac OS 6-7 support deferred; OS 8.0+ works via TCP
 
 ---
 
