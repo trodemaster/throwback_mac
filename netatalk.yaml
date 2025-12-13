@@ -1,0 +1,48 @@
+vmType: "vz"
+images:
+- location: "https://cloud-images.ubuntu.com/questing/current/questing-server-cloudimg-arm64.img"
+  arch: "aarch64"
+- location: "https://cloud-images.ubuntu.com/questing/current/questing-server-cloudimg-amd64.img"
+  arch: "x86_64"
+
+cpus: 8
+memory: 16GiB
+disk: 40GiB
+
+mountType: "virtiofs"
+mounts:
+- location: "/Users/blake/Developer/throwback_mac"
+  mountPoint: "/mnt/throwback_mac"
+  writable: true
+- location: "/Volumes/JonesFarm/MacPro"
+  mountPoint: "/mnt/MacPro"
+  writable: true
+
+timezone: "America/Los_Angeles"
+
+#networks:
+# - socket: /opt/local/var/run/socket_vmnet/bridged.en0-netatalk
+
+ssh:
+  localPort: 6206
+  loadDotSSHPubKeys: true
+
+#video:
+#  display: "vz"
+
+# audio:
+#   enabled: vz
+
+containerd:
+  system: false
+  user: false
+
+provision:
+- mode: user
+  script: |
+    #!/usr/bin/bash
+    sh -c "$(curl -fsLS get.chezmoi.io)" -- init --apply trodemaster
+#- mode: user
+#  script: |
+#    /mnt/throwback_mac/netatalk/netatalk.sh
+
