@@ -8,7 +8,7 @@ This directory contains project-specific rules for AI agents working on the thro
 Defines how markdown documentation is organized and managed in this project.
 
 **Key points**:
-- Three core markdown files: Agents.md, Implementation.md, README.md
+- Three core markdown files: Agents.md, IMPLEMENTATION.md, README.md
 - Each has a specific purpose and scope
 - Other specialized documentation files should not be duplicated
 - Policy for creating new markdown files
@@ -63,7 +63,7 @@ This project maintains clear documentation standards:
 
 - **README.md**: Simple usage guide focused on make commands
 - **Agents.md**: Strategic guidance for AI agents (this is your instruction file)
-- **Implementation.md**: Current work in progress and short-term details
+- **IMPLEMENTATION.md**: Current work in progress and short-term details
 - **DEPLOYMENT_GUIDE.md**: Deep-dive deployment walkthrough
 - **MAKEFILE_REFERENCE.md**: Complete command reference
 - **MAKE_CHEATSHEET.md**: Quick 1-page lookup

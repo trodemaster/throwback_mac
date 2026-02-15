@@ -1,0 +1,4 @@
+output/
+*.auto.pkrvars.hcl
+packer_cache/
+.DS_Store

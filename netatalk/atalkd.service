@@ -11,8 +11,8 @@ After=network-online.target avahi-daemon.service
 Type=forking
 GuessMainPID=no
 ExecStartPre=/bin/sh -c 'systemctl set-environment ATALK_NAME=$$(hostname|cut -d. -f1)'
-ExecStart=/usr/sbin/atalkd
-ExecStartPost=-/usr/bin/nbprgstr -p 4 "${ATALK_NAME}:Workstation"
+ExecStart=/usr/local/sbin/atalkd
+ExecStartPost=-/usr/local/bin/nbprgstr -p 4 "${ATALK_NAME}:Workstation"
 ExecStartPost=-/usr/bin/nbprgstr -p 4 "${ATALK_NAME}:netatalk"
 PIDFile=/var/lock/atalkd
 Restart=always

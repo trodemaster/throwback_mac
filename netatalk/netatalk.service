@@ -10,7 +10,7 @@ After=network.target avahi-daemon.service atalkd.service
 [Service]
 Type=forking
 GuessMainPID=no
-ExecStart=/usr/sbin/netatalk
+ExecStart=/usr/local/sbin/netatalk
 PIDFile=/var/lock/netatalk
 ExecReload=/bin/kill -HUP $MAINPID
 Restart=always

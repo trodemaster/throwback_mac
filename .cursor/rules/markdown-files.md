@@ -22,7 +22,7 @@ These three markdown files are the primary documentation and must be maintained 
 
 ---
 
-### 2. **Implementation.md** (Work in Progress & Short-term Details)
+### 2. **IMPLEMENTATION.md** (Work in Progress & Short-term Details)
 
 **Purpose**: Track work in progress and capture short-term operational details
 
@@ -79,7 +79,7 @@ These are reference documents that complement the core markdown files.
 ### ✅ DO Create Markdown Files If:
 
 1. Explicitly asked by user (with clear purpose stated)
-2. Updating or creating one of the three core files (Agents.md, Implementation.md, README.md)
+2. Updating or creating one of the three core files (Agents.md, IMPLEMENTATION.md, README.md)
 3. The documentation has a specific, well-defined purpose that doesn't fit into the three core files
 4. User specifically requests a new documentation file
 
@@ -87,7 +87,7 @@ These are reference documents that complement the core markdown files.
 
 1. The content would fit into one of the three core files
 2. It would duplicate information from DEPLOYMENT_GUIDE.md, MAKEFILE_REFERENCE.md, or MAKE_CHEATSHEET.md
-3. The information is temporary or operational (should go in Implementation.md instead)
+3. The information is temporary or operational (should go in IMPLEMENTATION.md instead)
 4. No specific user request has been made
 
 ### Before Creating a New Markdown File:
@@ -110,7 +110,7 @@ Always ask the user to confirm:
 - Include context for complex problems
 - Format: Organized sections with clear headings
 
-### Implementation.md
+### IMPLEMENTATION.md
 
 - Update frequently as work progresses
 - Use short-term language ("currently", "working on", "TODO")
@@ -144,7 +144,7 @@ Always ask the user to confirm:
 When working on this project:
 
 1. Refer to **README.md** for simple usage questions
-2. Check **Implementation.md** for current work status
+2. Check **IMPLEMENTATION.md** for current work status
 3. Consult **Agents.md** for architectural guidance
 4. Use **MAKE_CHEATSHEET.md** or **MAKEFILE_REFERENCE.md** for command details
 5. Reference **DEPLOYMENT_GUIDE.md** for detailed deployment steps
@@ -156,7 +156,7 @@ When working on this project:
 **Valid requests**:
 - "Update README.md to add this command"
 - "Add this design decision to Agents.md"
-- "Document this current issue in Implementation.md"
+- "Document this current issue in IMPLEMENTATION.md"
 - "Create a new markdown file for X with these guidelines..."
 
 **Needs clarification first**:

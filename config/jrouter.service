@@ -1,0 +1,15 @@
+[Unit]
+Description=AURP to AppleTalk router (jrouter)
+Documentation=https://github.com/trodemaster/jrouter
+After=network-online.target systemd-networkd.service
+Wants=network-online.target
+# Seed mode: jrouter seeds the network; no dependency on atalkd
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/jrouter -config /Users/blake/Developer/throwback_mac/config/jrouter.yaml
+Restart=on-failure
+RestartSec=5s
+
+[Install]
+WantedBy=multi-user.target

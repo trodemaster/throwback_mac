@@ -1,0 +1,37 @@
+# listen_port configures the UDP port that the AURP server will listen on.
+# Optional; defaults to 387 (the traditional AURP port).
+listen_port: 387
+
+# monitoring_addr enables an inbuilt HTTP server that serves endpoints related
+# to monitoring jrouter. Currently these are:
+# - /status - a page that displays the current state of key components
+# - /metrics - Prometheus-style metrics
+monitoring_addr: "0.0.0.0:9459"
+
+# ethertalk configures network interfaces used for Ethertalk, and the
+# AppleTalk zone information.
+# This can contain either a single ethertalk config, or a list of such configs.
+ethertalk:
+  - device: lima1 # Name of the device - required.
+    # ethernet_addr overrides the "hardware" address used by jrouter.
+    # This is useful if you have another AppleTalk software running on the same
+    # machine, e.g. atalkd, and you do not want jrouter to steal its packets.
+    ethernet_addr: '08:00:07:fe:dc:ba'
+    # Seed mode: jrouter seeds the network from this config (no atalkd query).
+    router_mode: seed
+    zone_name: netjibbing
+    net_start: 650
+    net_end: 650
+
+# open_peering lets the server accept incoming connections from unknown servers.
+# If you disable this, only the configured peers will be connected.
+open_peering: true
+
+# peers lists IP addresses or domain names of peers to actively connect to.
+#peers:
+#  - 192.0.2.1
+#  - example.net
+
+# peerlist_url provides an address to download a plain-text file containing
+# peers to actively connect to.
+peerlist_url: http://kalleboo.com/GT2024.txt
